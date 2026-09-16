@@ -35,13 +35,27 @@ done
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# ask <prompt> — run one headless WebFetch turn, emit bare JSON on stdout.
+# extract_json — pull the JSON value out of one headless answer.
+# The prompts ask for bare JSON, but a model may still wrap it in a markdown
+# fence, a preamble ("Here is the data:"), or a trailing note. Drop fence lines,
+# skip anything before the first `[` or `{`, then take the first complete JSON
+# value and ignore whatever trails it. Emits nothing when no value parses, so
+# callers read empty output as a failed lookup.
+extract_json() {
+  sed -e '/^[[:space:]]*```/d' \
+    | sed -n '/^[[:space:]]*[[{]/,$p' \
+    | jq -c -n 'input' 2>/dev/null || true
+}
+
+# ask <prompt> [raw_sink] — run one headless WebFetch turn, emit bare JSON on
+# stdout. The unprocessed answer is copied to raw_sink (default /dev/null) so a
+# caller that cannot parse the result can report the model's own words.
 # Never fails the script: an empty stdout means the caller substitutes a default.
 ask() {
   timeout "$FETCH_TIMEOUT" claude -p \
     --allowed-tools WebFetch \
     --output-format text \
-    "$1" 2>/dev/null | sed -e '/^[[:space:]]*```/d'
+    "$1" 2>/dev/null | tee "${2:-/dev/null}" | extract_json
 }
 
 # ---------------------------------------------------------------- universe ---
@@ -63,9 +77,10 @@ where a value is missing or unparseable. If the table cannot be read at all,
 return [].
 PROMPT
 
-ask "$GAINERS_PROMPT" > "$TMP/raw.json"
+ask "$GAINERS_PROMPT" "$TMP/gainers_raw.txt" > "$TMP/raw.json"
 
 if ! jq -e 'type == "array"' "$TMP/raw.json" >/dev/null 2>&1; then
+  log "unusable answer: $(tr '\n' ' ' < "$TMP/gainers_raw.txt" | head -c 300)"
   die "could not parse the gainers table (source unreachable or layout changed)"
 fi
 
