@@ -21,7 +21,7 @@ MIN_PRICE=3
 MIN_VOLUME=50000
 MAX_NAMES=10
 
-FETCH_TIMEOUT=60          # seconds per WebFetch call
+FETCH_TIMEOUT="${FETCH_TIMEOUT:-60}"   # seconds per WebFetch call; overridable for tests
 OUT_FILE="./premarket_gappers_$(date +%F).json"
 SCANNED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
