@@ -1,51 +1,54 @@
 {
-  "voice_id": "onwK4e9ZLuTAKqWW03F9",
-  "voice_name": "Daniel (ElevenLabs, eleven_multilingual_v2)",
-  "sections": [
-    {
-      "id": "acilis",
-      "gap_after": 1.2,
-      "text": "Bir yılı daha geride bırakırken, aslında yalnızca takvimden sayfalar değil; binlerce hayat, binlerce an geçiyor gözümüzün önünden."
-    },
-    {
-      "id": "anlar",
-      "gap_after": 1.0,
-      "text": "Gece yarısı, çocuğunun ateşine dokunan bir annenin eli. Sabah, sağlığı için ilk adımı atan biri. Bir hekimin, hastasına güven veren sakin sesi. Ve hepsinin arkasında, görünmeyen bir emek."
-    },
-    {
-      "id": "grup",
-      "gap_after": 1.4,
-      "text": "Eczacıbaşı Sağlık olarak işimiz, insan yaşamının her evresine dokunmak. Korumak, erken teşhis etmek, tedavi etmek ve sağlıklı yaşamı herkes için mümkün kılmak."
-    },
-    {
-      "id": "gensenta",
-      "gap_after": 1.2,
-      "text": "Her şey, güvenle üretilen bir ilaçla başlıyor. Bir asrı aşkın süredir toplum sağlığı için üreten Gensenta; modern üretim altyapısı, kaliteye adanmış süreçleri ve uzman insanlarıyla, mamul ilaçta ve ilaç hammaddesinde yüksek standartları esas alıyor. Çünkü her kapsülün içinde, birinin iyileşme umudu var."
-    },
-    {
-      "id": "eip",
-      "gap_after": 1.2,
-      "text": "O umut, doğru kişiye ulaştığında anlam kazanıyor. Eczacıbaşı İlaç Pazarlama; otuz farklı tedavi alanında, formlarıyla birlikte yüz kırkı aşan ürünü, on dört lisansör şirketle, altı ana satış bölgesinde hekimle, eczacıyla ve hastayla buluşturuyor. Sahada geçen her kilometrede, bir insanın hikâyesine dokunuyoruz."
-    },
-    {
-      "id": "evital",
-      "gap_after": 1.2,
-      "text": "Ama sağlık, yalnızca hastalık anlarında değil; her gün, yeniden kurulur. İki bin yirmi ikide kurulan evital; koruyucu sağlığı, esenliği ve kişiselleştirilmiş çözümleri tek bir platformda buluşturuyor. Sağlıklı yaşamı, herkes için erişilebilir kılmak için."
-    },
-    {
-      "id": "dynavit",
-      "gap_after": 1.2,
-      "text": "Ve bazen, ihtiyacımız olan tek şey doğru destek. Vitamin ve mineral markamız Dynavit, günlük hayatın temposunda yanımızda. Sahada ise Eczacıbaşı Kadın Voleybol Takımı'nın aradığı destek oluyor."
-    },
-    {
-      "id": "ekosistem",
-      "gap_after": 1.0,
-      "text": "Gensenta'nın üretim gücü, Eczacıbaşı İlaç Pazarlama'nın saha deneyimi, evital'in bireyi merkeze alan yaklaşımı ve Dynavit'in desteği. Hepsi, aynı ekosistemin parçaları. İki üretim tesisi. Binin üzerinde çalışan. Seksen yılı aşkın deneyim. On beşten fazla ülkeye ihracat."
-    },
-    {
-      "id": "kapanis",
-      "gap_after": 3.2,
-      "text": "Ama bütün bu rakamların arkasında, aslında tek bir şey var: İnsan. Bu yıl dokunduğunuz her hayat, uzattığınız her el için; teşekkür ederiz. Eczacıbaşı Sağlık. Hayatın her evresinde."
-    }
-  ]
+ "voice_id": "gyxPK6bLXQAkBSCeAKvk",
+ "voice_name": "Sultan (ElevenLabs paylaşılan ses, tr kadın anlatıcı, eleven_multilingual_v2)",
+ "sections": [
+  {
+   "id": "acilis",
+   "gap_after": 0.8,
+   "text": "Bir yılı daha geride bırakırken, aslında yalnızca takvimden sayfalar değil; binlerce hayat, binlerce an geçiyor gözümüzün önünden."
+  },
+  {
+   "id": "anlar",
+   "gap_after": 0.8,
+   "text": "Gece yarısı, çocuğunun ateşine dokunan bir annenin eli. Sabah, sağlığı için ilk adımı atan biri. Bir hekimin, hastasına güven veren sakin sesi. Ve hepsinin arkasında, görünmeyen bir emek."
+  },
+  {
+   "id": "grup",
+   "gap_after": 1.1,
+   "text": "Eczacıbaşı Sağlık olarak işimiz, insan yaşamının her evresine dokunmak. Korumak, erken teşhis etmek, tedavi etmek ve sağlıklı yaşamı herkes için mümkün kılmak."
+  },
+  {
+   "id": "gensenta",
+   "gap_after": 0.8,
+   "text": "Her şey, güvenle üretilen bir ilaçla başlıyor. Bir asrı aşkın süredir toplum sağlığı için üreten Gensenta; modern üretim altyapısı, kaliteye adanmış süreçleri ve uzman insanlarıyla, mamul ilaçta ve ilaç hammaddesinde yüksek standartları esas alıyor. Çünkü her kapsülün içinde, birinin iyileşme umudu var."
+  },
+  {
+   "id": "eip",
+   "gap_after": 0.8,
+   "text": "O umut, doğru kişiye ulaştığında anlam kazanıyor. Eczacıbaşı İlaç Pazarlama; otuz farklı tedavi alanında, formlarıyla birlikte yüz kırkı aşan ürünü, on dört lisansör şirketle, altı ana satış bölgesinde hekimle, eczacıyla ve hastayla buluşturuyor. Sahada geçen her kilometrede, bir insanın hikâyesine dokunuyoruz."
+  },
+  {
+   "id": "evital",
+   "gap_after": 0.8,
+   "text": "Ama sağlık, yalnızca hastalık anlarında değil; her gün, yeniden kurulur. İki bin yirmi ikide kurulan evital; koruyucu sağlığı, esenliği ve kişiselleştirilmiş çözümleri tek bir platformda buluşturuyor. Sağlıklı yaşamı, herkes için erişilebilir kılmak için."
+  },
+  {
+   "id": "dynavit",
+   "gap_after": 0.8,
+   "text": "Ve bazen, ihtiyacımız olan tek şey doğru destek. Vitamin ve mineral markamız Dynavit, günlük hayatın temposunda yanımızda. Sahada ise Eczacıbaşı Kadın Voleybol Takımı'nın aradığı destek oluyor."
+  },
+  {
+   "id": "ekosistem",
+   "gap_after": 0.8,
+   "text": "Gensenta'nın üretim gücü, Eczacıbaşı İlaç Pazarlama'nın saha deneyimi, evital'in bireyi merkeze alan yaklaşımı ve Dynavit'in desteği. Hepsi, aynı ekosistemin parçaları. İki üretim tesisi. Binin üzerinde çalışan. Seksen yılı aşkın deneyim. On beşten fazla ülkeye ihracat."
+  },
+  {
+   "id": "kapanis",
+   "gap_after": 2.8,
+   "text": "Ama bütün bu rakamların arkasında, aslında tek bir şey var: İnsan. Bu yıl dokunduğunuz her hayat, uzattığınız her el için; teşekkür ederiz. Eczacıbaşı Sağlık. Hayatın her evresinde."
+  }
+ ],
+ "pronounce": {
+  "Dynavit": "Daynavit"
+ }
 }

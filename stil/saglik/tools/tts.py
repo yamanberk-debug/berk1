@@ -1,26 +1,33 @@
 """Generate the voiceover per section with ElevenLabs (with character timestamps).
 
 The API key is injected by the network proxy into the xi-api-key header; the
-script sends a placeholder. Output: audio/vo_<id>.mp3 and audio/vo_<id>.json
-(alignment), then audio/timeline.json with section start times on the master
-clock (sections joined with the configured gaps).
+script sends a placeholder. Output: audio/vo_<id>.mp3 + .json (alignment),
+audio/vo_<id>_t.wav (with real pauses inserted at punctuation) and
+audio/timeline.json (section start times + word times on the master clock).
+Pronunciation: words in cfg['pronounce'] are respelled for the TTS only
+(e.g. Dynavit → Daynavit) and mapped back in the word timeline.
 """
-import base64, json, os, subprocess, sys, urllib.request
+import base64, json, os, re, subprocess, sys, urllib.request, wave
+import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 cfg = json.load(open(os.path.join(ROOT, 'senaryo.json'), encoding='utf-8'))
 os.makedirs(os.path.join(ROOT, 'audio'), exist_ok=True)
 only = set(sys.argv[1:])
 secs = cfg['sections']
+PRON = cfg.get('pronounce', {})
+def spoken(text):
+    for a, b in PRON.items(): text = re.sub(a, b, text)
+    return text
 
 def tts(i, s):
     body = {
-        'text': s['text'],
+        'text': spoken(s['text']),
         'model_id': 'eleven_multilingual_v2',
         'language_code': 'tr',
-        'voice_settings': {'stability': 0.55, 'similarity_boost': 0.8, 'style': 0.15, 'use_speaker_boost': True, 'speed': 0.95},
-        'previous_text': secs[i - 1]['text'] if i > 0 else None,
-        'next_text': secs[i + 1]['text'] if i + 1 < len(secs) else None,
+        'voice_settings': {'stability': 0.5, 'similarity_boost': 0.8, 'style': 0.2, 'use_speaker_boost': True, 'speed': 1.0},
+        'previous_text': spoken(secs[i - 1]['text']) if i > 0 else None,
+        'next_text': spoken(secs[i + 1]['text']) if i + 1 < len(secs) else None,
     }
     req = urllib.request.Request(
         f"https://api.elevenlabs.io/v1/text-to-speech/{cfg['voice_id']}/with-timestamps?output_format=mp3_44100_128",
@@ -31,35 +38,52 @@ def tts(i, s):
     open(os.path.join(ROOT, 'audio', f"vo_{s['id']}.mp3"), 'wb').write(base64.b64decode(d['audio_base64']))
     json.dump(d.get('alignment'), open(os.path.join(ROOT, 'audio', f"vo_{s['id']}.json"), 'w', encoding='utf-8'), ensure_ascii=False)
 
-def dur(p):
-    return float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', p]).decode())
-
 for i, s in enumerate(secs):
     mp3 = os.path.join(ROOT, 'audio', f"vo_{s['id']}.mp3")
     if (only and s['id'] in only) or (not only and not os.path.exists(mp3)):
         print('tts', s['id'], flush=True)
         tts(i, s)
 
-TEMPO = 1.04  # gentle speed-up with ffmpeg atempo to land inside 2:30–3:00
-for s in secs:
-    src = os.path.join(ROOT, 'audio', f"vo_{s['id']}.mp3"); dst = os.path.join(ROOT, 'audio', f"vo_{s['id']}_t.wav")
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', src, '-af', f'atempo={TEMPO}', '-ar', '48000', dst], check=True)
-LEAD = 2.0  # seconds of picture before the first word
-t = LEAD; tl = []
-for s in secs:
-    d = dur(os.path.join(ROOT, 'audio', f"vo_{s['id']}_t.wav"))
-    al = json.load(open(os.path.join(ROOT, 'audio', f"vo_{s['id']}.json"), encoding='utf-8'))
-    # word timings (absolute) from character alignment
-    words, cur, ws = [], '', None
+# extra silence added after punctuation (on top of the voice's own pause)
+PAUSE = {',': .22, ';': .34, ':': .34, '.': .42, '…': .42, '?': .42, '!': .42}
+BACK = {b.lower(): a for a, b in PRON.items()}
+SR = 48000
+def words_of(al):
+    out, cur, ws, pe = [], '', 0, 0
     for ch, st, en in zip(al['characters'], al['character_start_times_seconds'], al['character_end_times_seconds']):
-        st, en = st / TEMPO, en / TEMPO
         if ch.isspace():
-            if cur: words.append([cur, round(t + ws, 3), round(t + pe, 3)]); cur = ''
+            if cur: out.append([cur, ws, pe]); cur = ''
             continue
         if not cur: ws = st
         cur += ch; pe = en
-    if cur: words.append([cur, round(t + ws, 3), round(t + pe, 3)])
-    tl.append({'id': s['id'], 'start': round(t, 3), 'dur': round(d, 3), 'end': round(t + d, 3), 'words': words})
+    if cur: out.append([cur, ws, pe])
+    return out
+def unspoken(w):
+    for k, a in BACK.items():
+        if w.lower().startswith(k): return a + w[len(k):]
+    return w
+
+LEAD = 2.0  # seconds of picture before the first word
+t = LEAD; tl = []
+for s in secs:
+    src = os.path.join(ROOT, 'audio', f"vo_{s['id']}.mp3")
+    pcm = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', src, '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'])
+    a = np.frombuffer(pcm, dtype=np.int16)
+    words = words_of(json.load(open(os.path.join(ROOT, 'audio', f"vo_{s['id']}.json"), encoding='utf-8')))
+    pieces, shift, last, out = [], 0.0, 0, []
+    for k, (w, ws, we) in enumerate(words):
+        out.append([unspoken(w), ws + shift, we + shift])
+        p = w[-1]
+        if p in PAUSE and k + 1 < len(words):
+            cut = int(((we + words[k + 1][1]) / 2) * SR)          # middle of the natural gap
+            pieces += [a[last:cut], np.zeros(int(PAUSE[p] * SR), np.int16)]; last = cut; shift += PAUSE[p]
+    pieces.append(a[last:])
+    y = np.concatenate(pieces)
+    with wave.open(os.path.join(ROOT, 'audio', f"vo_{s['id']}_t.wav"), 'wb') as f:
+        f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes(y.tobytes())
+    d = len(y) / SR
+    tl.append({'id': s['id'], 'start': round(t, 3), 'dur': round(d, 3), 'end': round(t + d, 3),
+               'words': [[w, round(t + ws, 3), round(t + we, 3)] for w, ws, we in out]})
     t += d + s['gap_after']
 total = round(t, 3)
 json.dump({'lead': LEAD, 'total': total, 'sections': tl}, open(os.path.join(ROOT, 'audio', 'timeline.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

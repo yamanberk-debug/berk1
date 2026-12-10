@@ -178,3 +178,6 @@ Only if sound effects are enabled. Keep them airy, glassy, soft and sparse.
 ## 5.12 Notes
 
 (Lessons from user feedback are added here, in their words.)
+
+- **"Sesi vurguları daha iyi yapacak, noktalamaları hızlı geçmeyecek bir kadın sesi ile değiştir."** For Turkish narration use a native Turkish narrator voice (e.g. an ElevenLabs Turkish female narrator chosen for intonation and word stress), never a generic multilingual voice. Do not speed the voice up with atempo to fit a duration; instead insert real silence at punctuation from the word timestamps (about 0.2 s after a comma, 0.35 s after ; or :, 0.4 s after a full stop) and shorten gaps between sections if the length must come down.
+- **"Dinavit değil Daynavit olarak okunması lazım."** Brand names are pronounced as the brand says them. Keep a pronunciation map (Dynavit → Daynavit) that respells the word only in the text sent to the TTS, and map it back in the word timeline so on-screen text and cues keep the real spelling.
