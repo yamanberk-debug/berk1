@@ -184,3 +184,8 @@ Only if sound effects are enabled. Keep them airy, glassy, soft and sparse.
 - **"Seslendirmede biraz daha coşkulu olunabilir."** For a celebratory year-end film the narrator is warm and uplifted, not flat: ElevenLabs stability about 0.38, style about 0.45.
 - **"Vurgu noktalarında nefese benzer bir ses geliyor, o düzeltilmeli."** Every gap between words longer than 0.1 s is replaced with clean digital silence (with 12 ms fades at the cut edges, cutting 30 ms inside the word boundaries), so audible breaths before stressed words disappear.
 - **"Mamul, a çok hafif uzatılarak mamül olarak okunur."** Add it to the pronunciation map: mamul → mâmül (TTS only; on screen it stays "Mamul").
+- **"Sonundaki sağlık fontunu internet sitesindeki gibi yap."** End-card brand text uses the brand website's own typeface and colour, read from the site's computed CSS (for Eczacıbaşı: Roboto 300, #7D6A55), not the film's display serif.
+- **"Eczacıbaşı'nın okunuşunu düzelt, ilk a'yı hızlı okuduğu için yapay hissettiriyor."** Respell for the TTS: Eczacıbaşı → Eczâcıbaşı.
+- **"Yine duraklanan yerlerde nefes sesi geliyor."** Take word boundaries from the last/first *letter* (punctuation characters carry the pause and the breath in their timing), silence the whole gap, and widen the silence over neighbouring 10 ms frames quieter than −18 dB relative to the speech level. Verify that every gap is digital silence before mixing.
+- **"Video altına arka plan müziği eklemeliyiz."** Music sits under the voice, about 12 dB lower, ducked further by a sidechain compressor keyed by the voiceover. When the music is generated, request it slightly longer than the film and fit its natural ending to the end card with at most a few percent of atempo; never cut it off before the logo.
+

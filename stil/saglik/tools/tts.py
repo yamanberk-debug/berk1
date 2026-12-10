@@ -49,15 +49,18 @@ PAUSE = {',': .22, ';': .34, ':': .34, '.': .42, '…': .42, '?': .42, '!': .42}
 BACK = {b.lower(): a for a, b in PRON.items()}
 SR = 48000
 def words_of(al):
-    out, cur, ws, pe = [], '', 0, 0
+    """[word, start, end, gap_start] — start/end from letters only (punctuation time excluded)."""
+    out, cur, ls, le = [], '', None, None
     for ch, st, en in zip(al['characters'], al['character_start_times_seconds'], al['character_end_times_seconds']):
         if ch.isspace():
-            if cur: out.append([cur, ws, pe]); cur = ''
+            if cur: out.append([cur, ls, le]); cur, ls, le = '', None, None
             continue
-        if not cur: ws = st
-        cur += ch; pe = en
-    if cur: out.append([cur, ws, pe])
-    return out
+        cur += ch
+        if ch.isalnum():
+            if ls is None: ls = st
+            le = en
+    if cur: out.append([cur, ls, le])
+    return [w for w in out if w[1] is not None]
 def unspoken(w):
     for k, a in BACK.items():
         if w.lower().startswith(k): return a + w[len(k):]
@@ -70,21 +73,35 @@ for s in secs:
     pcm = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', src, '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'])
     a = np.frombuffer(pcm, dtype=np.int16)
     words = words_of(json.load(open(os.path.join(ROOT, 'audio', f"vo_{s['id']}.json"), encoding='utf-8')))
-    # every gap between words becomes clean silence (removes breaths); punctuation gets extra pause
+    # every gap between words becomes clean silence (removes breaths): the gap is taken between the last
+    # letter and the next word's first letter, then widened over neighbouring quiet frames (breath plateau);
+    # punctuation also gets extra pause
+    ref = np.sqrt(np.mean(a.astype(np.float64) ** 2))
+    def quiet(t):  # 10 ms frame below -18 dB relative to the mean speech level
+        x = a[int(t * SR):int((t + .01) * SR)].astype(np.float64)
+        return len(x) and np.sqrt(np.mean(x ** 2)) < ref * 10 ** (-18 / 20)
     pieces, shift, last, out = [], 0.0, 0, []
-    F = int(.012 * SR)  # short fades at the cut edges
+    F = int(.008 * SR)
+    b = a.astype(np.float32)
     for k, (w, ws, we) in enumerate(words):
         out.append([unspoken(w), ws + shift, we + shift])
         if k + 1 >= len(words): break
-        nws = words[k + 1][1]; gap = nws - we; extra = PAUSE.get(w[-1], 0)
-        if gap < .1 and not extra: continue
-        c0, c1 = int((we + .03) * SR), int(max(we + .03, nws - .03) * SR)
-        seg = a[last:c0].astype(np.float32); seg[-F:] *= np.linspace(1, 0, min(F, len(seg)))[-len(seg[-F:]):]
-        pieces += [seg.astype(np.int16), np.zeros(c1 - c0 + int(extra * SR), np.int16)]
-        a2 = a[c1:].astype(np.float32); a2[:F] *= np.linspace(0, 1, F)[:len(a2[:F])]
-        a = np.concatenate([a[:c1], a2.astype(np.int16)]); last = c1; shift += extra
-    tail = a[last:].astype(np.float32)
-    pieces.append(tail.astype(np.int16))
+        nws = words[k + 1][1]; extra = PAUSE.get(w[-1], 0)
+        if nws - we < .08 and not extra: continue
+        g0, g1 = we + .015, max(we + .015, nws - .015)
+        for _ in range(6):
+            if quiet(g0 - .01) and g0 - .01 > ws: g0 -= .01
+            else: break
+        for _ in range(6):
+            if quiet(g1) and g1 + .01 < nws + .06: g1 += .01
+            else: break
+        c0, c1 = int(g0 * SR), int(g1 * SR)
+        seg = b[last:c0].copy(); n = min(F, len(seg)); seg[len(seg) - n:] *= np.linspace(1, 0, n)
+        pieces += [seg, np.zeros(c1 - c0 + int(extra * SR), np.float32)]
+        n = min(F, len(b) - c1); b[c1:c1 + n] *= np.linspace(0, 1, n)
+        last = c1; shift += extra
+    pieces.append(b[last:])
+    pieces = [p.astype(np.int16) for p in pieces]
     y = np.concatenate(pieces)
     with wave.open(os.path.join(ROOT, 'audio', f"vo_{s['id']}_t.wav"), 'wb') as f:
         f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes(y.tobytes())

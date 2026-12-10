@@ -375,8 +375,8 @@ function buildScenes() {
         g.save(); g.globalAlpha = lp; if (lp < 1) g.filter = `blur(${((1 - lp) * 8).toFixed(1)}px)`;
         const w = 640, h = w * IMG.ecz.height / IMG.ecz.width; g.drawImage(IMG.ecz, W / 2 - w / 2, 400 - h / 2 + (1 - lp) * 10, w, h); g.restore();
       }
-      focusText(g, 'Sağlık', W / 2, 610, 64, t, cue('kapanis', 'Sağlık'), { align: 'center', col: '#6F6259' });
-      focusText(g, 'Hayatın her evresinde.', W / 2, 700, 40, t, iHay, { align: 'center', fam: SANS, wt: 300, col: '#7A6B60' });
+      focusText(g, 'Sağlık', W / 2, 600, 66, t, cue('kapanis', 'Sağlık'), { align: 'center', fam: '"Roboto"', wt: 300, col: '#7D6A55' });
+      focusText(g, 'Hayatın her evresinde.', W / 2, 690, 36, t, iHay, { align: 'center', fam: '"Roboto"', wt: 300, col: '#9A8775' });
     }
     // fade to black at the very end
     const fb = prog(t, end - 1.0, 1.0); if (fb > 0) { g.fillStyle = `rgba(0,0,0,${eIO3(fb)})`; g.fillRect(0, 0, W, H); }
@@ -420,7 +420,7 @@ function seek(t) {
 // ───────── init ─────────
 let CAPSULE_FIELD;
 async function init() {
-  for (const f of ['300 80px "Fraunces"', '400 80px "Fraunces"', '300 30px "Inter"', '400 30px "Inter"']) await document.fonts.load(f, 'AİŞĞÜÇÖaışğüçö0123');
+  for (const f of ['300 80px "Fraunces"', '400 80px "Fraunces"', '300 30px "Inter"', '400 30px "Inter"', '300 60px "Roboto"']) await document.fonts.load(f, 'AİŞĞÜÇÖaışğüçö0123');
   await document.fonts.ready;
   TL = await (await fetch('audio/timeline.json')).json();
   DUR = Math.ceil(TL.total * FPS) / FPS;

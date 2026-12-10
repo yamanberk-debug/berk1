@@ -30,17 +30,26 @@ for s, w in (('eip', 'otuz'), ('eip', 'yüz'), ('eip', 'on'), ('eip', 'altı'), 
     EV.append((cue(s, w), 'tick', -22))
 EV.append((cue('acilis', 'binlerce') - .2, 'shimmer', -19)); EV.append((cue('kapanis', 'Eczacıbaşı') - .8, 'shimmer', -15))
 T = TL['total'] + .3
-inp, flt, lab = [], [], []
+inp, flt, vo, fx = [], [], [], []
+def add(path, pre=None):
+    global inp
+    inp += (pre or []) + ['-i', path]; return inp.count('-i') - 1
 for s in TL['sections']:
-    inp += ['-i', f"audio/vo_{s['id']}_t.wav"]; i = len(inp) // 2 - 1
-    flt.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay={int(s['start']*1000)}:all=1[v{i}]"); lab.append(f'[v{i}]')
+    i = add(f"audio/vo_{s['id']}_t.wav")
+    flt.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay={int(s['start']*1000)}:all=1[v{i}]"); vo.append(f'[v{i}]')
 for t, snd, g in EV:
-    inp += ['-i', f'audio/sfx/{snd}.mp3']; i = len(inp) // 2 - 1
-    flt.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={g}dB,adelay={int(max(0,t)*1000)}:all=1[v{i}]"); lab.append(f'[v{i}]')
-inp += ['-stream_loop', '-1', '-i', 'audio/sfx/amb.mp3']; i = len(inp) // 2 - 1
-# NB: -stream_loop adds 2 args before -i: index = count of '-i'
-i = inp.count('-i') - 1
-flt.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:{T},volume=-27dB,afade=t=in:d=2,afade=t=out:st={T-3}:d=3[v{i}]"); lab.append(f'[v{i}]')
-flt.append(f"{''.join(lab)}amix=inputs={len(lab)}:normalize=0:dropout_transition=0,atrim=0:{T},loudnorm=I=-16:TP=-1.5:LRA=11[out]")
+    i = add(f'audio/sfx/{snd}.mp3')
+    flt.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={g}dB,adelay={int(max(0,t)*1000)}:all=1[v{i}]"); fx.append(f'[v{i}]')
+i = add('audio/sfx/amb.mp3', ['-stream_loop', '-1'])
+flt.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:{T},volume=-29dB,afade=t=in:d=2,afade=t=out:st={T-3}:d=3[v{i}]"); fx.append(f'[v{i}]')
+# background music: stretched to the film length, ducked under the voice
+MUSIC_END = 184.5  # where the generated piece resolves (short-term loudness falls away)
+md = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', 'audio/music/bg.mp3']))
+i = add('audio/music/bg.mp3')
+flt.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,atempo={MUSIC_END/(T-.8):.5f},volume=-12dB,afade=t=in:d=2.5,afade=t=out:st={T-1.2}:d=1.2,apad,atrim=0:{T}[mus]")
+flt.append(f"{''.join(vo)}amix=inputs={len(vo)}:normalize=0:dropout_transition=0,asplit=2[vo][vk]")
+flt.append("[mus][vk]sidechaincompress=threshold=0.02:ratio=5:attack=60:release=700:makeup=1[mud]")
+flt.append(f"{''.join(fx)}amix=inputs={len(fx)}:normalize=0:dropout_transition=0[fx]")
+flt.append(f"[vo][fx][mud]amix=inputs=3:normalize=0:dropout_transition=0,atrim=0:{T},loudnorm=I=-16:TP=-1.5:LRA=11[out]")
 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *inp, '-filter_complex', ';'.join(flt), '-map', '[out]', '-ar', '48000', 'audio/mix.wav'], check=True)
-print('mix ok', len(EV), 'sfx events')
+print('mix ok', len(EV), 'sfx events + music')
