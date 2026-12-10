@@ -25,7 +25,7 @@ def tts(i, s):
         'text': spoken(s['text']),
         'model_id': 'eleven_multilingual_v2',
         'language_code': 'tr',
-        'voice_settings': {'stability': 0.5, 'similarity_boost': 0.8, 'style': 0.2, 'use_speaker_boost': True, 'speed': 1.0},
+        'voice_settings': {'stability': 0.38, 'similarity_boost': 0.8, 'style': 0.45, 'use_speaker_boost': True, 'speed': 1.0},
         'previous_text': spoken(secs[i - 1]['text']) if i > 0 else None,
         'next_text': spoken(secs[i + 1]['text']) if i + 1 < len(secs) else None,
     }
@@ -70,14 +70,21 @@ for s in secs:
     pcm = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', src, '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'])
     a = np.frombuffer(pcm, dtype=np.int16)
     words = words_of(json.load(open(os.path.join(ROOT, 'audio', f"vo_{s['id']}.json"), encoding='utf-8')))
+    # every gap between words becomes clean silence (removes breaths); punctuation gets extra pause
     pieces, shift, last, out = [], 0.0, 0, []
+    F = int(.012 * SR)  # short fades at the cut edges
     for k, (w, ws, we) in enumerate(words):
         out.append([unspoken(w), ws + shift, we + shift])
-        p = w[-1]
-        if p in PAUSE and k + 1 < len(words):
-            cut = int(((we + words[k + 1][1]) / 2) * SR)          # middle of the natural gap
-            pieces += [a[last:cut], np.zeros(int(PAUSE[p] * SR), np.int16)]; last = cut; shift += PAUSE[p]
-    pieces.append(a[last:])
+        if k + 1 >= len(words): break
+        nws = words[k + 1][1]; gap = nws - we; extra = PAUSE.get(w[-1], 0)
+        if gap < .1 and not extra: continue
+        c0, c1 = int((we + .03) * SR), int(max(we + .03, nws - .03) * SR)
+        seg = a[last:c0].astype(np.float32); seg[-F:] *= np.linspace(1, 0, min(F, len(seg)))[-len(seg[-F:]):]
+        pieces += [seg.astype(np.int16), np.zeros(c1 - c0 + int(extra * SR), np.int16)]
+        a2 = a[c1:].astype(np.float32); a2[:F] *= np.linspace(0, 1, F)[:len(a2[:F])]
+        a = np.concatenate([a[:c1], a2.astype(np.int16)]); last = c1; shift += extra
+    tail = a[last:].astype(np.float32)
+    pieces.append(tail.astype(np.int16))
     y = np.concatenate(pieces)
     with wave.open(os.path.join(ROOT, 'audio', f"vo_{s['id']}_t.wav"), 'wb') as f:
         f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes(y.tobytes())
