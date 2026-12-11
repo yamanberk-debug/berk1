@@ -18,7 +18,7 @@ vurgular (Eczacıbaşı logosu) ve laboratuvar, kapsül ve dijital sağlık gör
 | `tools/mix_audio.py` | Müzik + efekt + dış ses miksini kurar → `audio/buyu_burada_mix.wav` |
 | `tools/make_video.sh` | PNG kareler + ses → MP4 (tam sürüm + operatör için A/B bölümleri) |
 | `audio/src/` | Dış ses, müzik bölümleri ve efektler (ElevenLabs ile üretildi) |
-| `onizleme/` | Düşük çözünürlüklü önizleme videosu |
+| `onizleme/` | Önizleme videoları (768x432, 16 örnek): tam sürüm + operatör için A (0–125 sn) ve B (125–145 sn) |
 | `footage/` | **Gerçek çalışan görüntülerini buraya koyun** (aşağıya bakın) |
 
 ## Gerçek çalışan görüntülerini eklemek
